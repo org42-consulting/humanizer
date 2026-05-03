@@ -40,7 +40,7 @@ cp SKILL.md ~/.config/opencode/skills/humanizer/
 
 ## Usage
 
-### Claude Code
+### Paste text inline
 
 ```
 /humanizer
@@ -48,18 +48,54 @@ cp SKILL.md ~/.config/opencode/skills/humanizer/
 [paste your text here]
 ```
 
-### OpenCode
-
-```
-/humanizer
-
-[paste your text here]
-```
-
-Or ask the model to humanize text directly in either tool:
+Or ask the model directly in either tool:
 
 ```
 Please humanize this text: [your text]
+```
+
+### Read from a file
+
+Pass a file path and the skill reads it automatically. You can control what happens to the output:
+
+```
+Humanize ./docs/intro.md
+```
+
+```
+Humanize this file and edit it in-place: blog-post.md
+```
+
+```
+Humanize report.txt and save the result to a new file
+```
+
+Code blocks, inline code, frontmatter, and URLs are automatically skipped — only prose is rewritten.
+
+### Multiple files / glob
+
+```
+Humanize all markdown files in ./posts
+```
+
+```
+Humanize docs/*.md
+```
+
+The skill expands the pattern, confirms the file count with you, then processes each file and summarizes changes.
+
+### Quick mode
+
+Add `--quick` to skip the draft/audit/final loop and get one clean rewrite immediately:
+
+```
+/humanizer --quick
+
+[paste your text here]
+```
+
+```
+Humanize ./announcement.md --quick
 ```
 
 ### Voice Calibration
@@ -76,13 +112,20 @@ Now humanize this text:
 [paste AI text to humanize]
 ```
 
+You can also point to a file for the voice sample:
+
+```
+Humanize this text using my writing style from journal-entry.md as a reference:
+[paste AI text]
+```
+
 The skill will analyze your sentence rhythm, word choices, and quirks, then apply them to the rewrite instead of producing generic "clean" output.
 
 ## Overview
 
 Largely based on [Wikipedia's "Signs of AI writing"](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) guide, maintained by WikiProject AI Cleanup. This comprehensive guide comes from observations of thousands of instances of AI-generated text.
 
-The skill also includes a final "obviously AI generated" audit pass and a second rewrite, to catch lingering AI-isms in the first draft.
+The skill also includes a final "obviously AI generated" audit pass and a second rewrite, to catch lingering AI-isms in the first draft. Use `--quick` to skip this loop when you just need a fast cleanup.
 
 ### Key Insight from Wikipedia
 

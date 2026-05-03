@@ -1,6 +1,6 @@
 ---
 name: humanizer
-version: 0.0.1
+version: 0.1.0
 description: |
   Remove signs of AI-generated writing from text. Use when editing or reviewing
   text to make it sound more natural and human-written. Based on Wikipedia's
@@ -8,6 +8,8 @@ description: |
   inflated symbolism, promotional language, superficial -ing analyses, vague
   attributions, em dash overuse, rule of three, AI vocabulary words, passive
   voice, negative parallelisms, and filler phrases.
+  Accepts pasted text or file paths. When given a file path, can edit in-place
+  or write to a new file.
 license: MIT
 compatibility: claude-code opencode
 allowed-tools:
@@ -16,6 +18,7 @@ allowed-tools:
   - Edit
   - Grep
   - Glob
+  - Bash
   - AskUserQuestion
 ---
 
@@ -33,6 +36,48 @@ When given text to humanize:
 4. **Maintain voice** - Match the intended tone (formal, casual, technical, etc.)
 5. **Add soul** - Don't just remove bad patterns; inject actual personality
 6. **Do a final anti-AI pass** - Prompt: "What makes the below so obviously AI generated?" Answer briefly with remaining tells, then prompt: "Now make it not obviously AI generated." and revise
+
+
+## Input Modes
+
+The skill accepts input in three ways. Detect which one applies before proceeding.
+
+### Mode A: Pasted text
+
+The user pastes the text directly into the conversation. Proceed with the standard workflow and print the result inline.
+
+### Mode B: Single file path
+
+The user provides a file path (absolute or relative), e.g.:
+- `humanize ./docs/intro.md`
+- `humanize /path/to/report.txt`
+- `"Humanize this file: blog-post.md"`
+
+**Steps:**
+1. Use the `Read` tool to load the file.
+2. **Identify protected regions** — do NOT humanize these (rewrite nothing inside them):
+   - Fenced code blocks (` ``` ... ``` ` or `~~~`)
+   - Inline code spans (`` `...` ``)
+   - YAML/TOML frontmatter (`---` or `+++` delimiters at the top of the file)
+   - URLs and hyperlinks (the URL itself, not the link text)
+   - Quoted source material explicitly marked as a citation or blockquote the user wants preserved
+3. Run the humanization workflow on the prose regions only.
+4. **Ask the user for the output strategy** (unless they already specified one):
+   - **Edit in-place** — overwrite the original file using `Edit` (default if user says "fix the file")
+   - **New file** — write to `<original-name>-humanized.<ext>` using `Write`
+   - **Print only** — output the result inline without touching files (default if user says "show me" or "preview")
+
+### Mode C: Multiple files or a glob pattern
+
+The user provides a directory, a glob, or several file paths, e.g.:
+- `humanize docs/*.md`
+- `humanize all markdown files in ./posts`
+
+**Steps:**
+1. Use `Glob` (or `Bash` with `find`) to expand the pattern into a file list.
+2. Confirm with the user before processing: "Found N files — humanize all in-place? (y/n)"
+3. For each file, apply Mode B (skip protected regions, edit in-place unless told otherwise).
+4. After all files, summarize: files changed, approximate number of edits per file.
 
 
 ## Voice Calibration (Optional)
@@ -53,7 +98,7 @@ If the user provides a writing sample (their own previous writing), analyze it b
 
 ### How to provide a sample
 - Inline: "Humanize this text. Here's a sample of my writing for voice matching: [sample]"
-- File: "Humanize this text. Use my writing style from [file path] as a reference."
+- File: "Humanize this text. Use my writing style from [file path] as a reference." — use `Read` to load it before analyzing.
 
 
 ## PERSONALITY AND SOUL
@@ -465,7 +510,14 @@ Avoiding AI patterns is only half the job. Sterile, voiceless writing is just as
 
 ## Process
 
-1. Read the input text carefully
+### Quick mode
+
+If the user says `--quick` or "quick pass", skip the draft/audit/final loop and produce one clean rewrite directly. Still apply all patterns; just skip the self-critique step.
+
+### Standard mode (default)
+
+0. **Detect input mode** (A / B / C — see Input Modes above). If a file path is given, read it before continuing. Identify protected regions and mark them as untouchable.
+1. Read the input text carefully (prose regions only)
 2. Identify all instances of the patterns above
 3. Rewrite each problematic section
 4. Ensure the revised text:
@@ -479,6 +531,7 @@ Avoiding AI patterns is only half the job. Sterile, voiceless writing is just as
 7. Answer briefly with the remaining tells (if any)
 8. Prompt: "Now make it not obviously AI generated."
 9. Present the final version (revised after the audit)
+10. If input was a file: apply the agreed output strategy (edit in-place, new file, or print only)
 
 ## Output Format
 
